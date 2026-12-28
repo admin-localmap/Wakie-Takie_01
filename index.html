@@ -3,774 +3,164 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f172a" />
-  <title>Tactical Walkie-Talkie Group</title>
+  <meta name="theme-color" content="#050811" />
+  <title>NEXUS PTT // Tactical Comms</title>
   <link rel="manifest" href="manifest.json" />
   <script src="https://unpkg.com"></script>
+  <script src="https://cloudflare.com"></script>
   <style>
     :root {
-      --bg: #0b0f19;
-      --chassis: #1a2234;
-      --lcd-bg: #1e2d24;
-      --lcd-fg: #39ff14;
-      --accent: #f97316;
-      --danger: #ef4444;
+      --bg: #050811;
+      --card: rgba(15, 23, 42, 0.88);
+      --box: rgba(30, 41, 59, 0.72);
+      --border: rgba(56, 189, 248, 0.25);
       --cyan: #38bdf8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
       --text: #f8fafc;
+      --muted: #94a3b8;
     }
-    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; font-family: 'Courier New', Courier, monospace; }
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; font-family: system-ui, -apple-system, sans-serif; }
     body {
-      margin: 0; background: var(--bg); color: var(--text);
-      display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 12px;
+      margin: 0; background: radial-gradient(circle at top, #0f172a, #050811 80%);
+      color: var(--text); min-height: 100dvh; display: flex; justify-content: center; padding: 10px;
     }
-    .radio-body {
-      width: 100%; max-width: 410px; background: var(--chassis);
-      border: 3px solid #334155; border-radius: 28px; padding: 16px;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.8), inset 0 2px 4px rgba(255,255,255,0.1);
-    }
-    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    .brand { font-weight: 900; letter-spacing: 1.5px; font-size: 13px; color: var(--accent); }
-    .led-group { display: flex; gap: 8px; align-items: center; font-size: 11px; }
-    .led { width: 11px; height: 11px; border-radius: 50%; background: #334155; transition: 0.2s; }
-    .led.tx { background: var(--danger); box-shadow: 0 0 12px var(--danger); }
-    .led.rx { background: #22c55e; box-shadow: 0 0 12px #22c55e; }
+    .shell { width: 100%; max-width: 430px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 11px; backdrop-filter: blur(12px); }
     
-    /* LCD Display */
-    .lcd {
-      background: var(--lcd-bg); border: 3px solid #0f172a; border-radius: 12px;
-      padding: 11px; color: var(--lcd-fg); margin-bottom: 10px;
-      box-shadow: inset 0 0 15px rgba(0,0,0,0.7);
-    }
-    .lcd-row { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 4px; }
-    .speaker-banner {
-      background: rgba(57, 255, 20, 0.12); border: 1px solid rgba(57, 255, 20, 0.3);
-      border-radius: 6px; padding: 4px 8px; font-size: 12px; font-weight: bold;
-      text-align: center; margin: 4px 0; min-height: 24px;
-    }
-    .speaker-banner.active-rx { background: rgba(249, 115, 22, 0.25); border-color: #f97316; color: #fed7aa; }
-    .freq-display { font-size: 25px; font-weight: bold; text-align: center; letter-spacing: 2px; margin: 2px 0; }
-    canvas { width: 100%; height: 36px; background: rgba(0,0,0,0.25); border-radius: 6px; display: block; margin-top: 4px; }
+    /* Header */
+    .top { display: flex; justify-content: space-between; align-items: center; padding: 2px 4px; }
+    .logo { font-weight: 900; font-size: 14px; letter-spacing: 1.5px; color: var(--cyan); }
+    .pills { display: flex; gap: 5px; }
+    .pill { font-size: 10px; font-weight: 800; padding: 4px 8px; border-radius: 20px; background: #1e293b; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #475569; }
+    .pill.tx { background: rgba(239,68,68,0.2); color: #fecaca; border: 1px solid var(--red); }
+    .pill.tx .dot { background: var(--red); box-shadow: 0 0 8px var(--red); }
+    .pill.rx { background: rgba(16,185,129,0.2); color: #a7f3d0; border: 1px solid var(--green); }
+    .pill.rx .dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
 
-    /* Identity & Custom PIN Setup Panel */
-    .pin-panel {
-      background: #0f172a; border: 1px solid #334155; border-radius: 12px;
-      padding: 10px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 7px;
-    }
-    .pin-header { display: flex; justify-content: space-between; font-size: 11px; color: #94a3b8; }
-    .pin-controls { display: flex; gap: 6px; align-items: center; }
-    .field-input {
-      flex: 1; background: #1e293b; color: var(--lcd-fg); border: 1px solid #475569;
-      padding: 8px 9px; border-radius: 8px; font-size: 13px; font-weight: bold;
-      user-select: text; -webkit-user-select: text; outline: none; min-width: 0;
-    }
-    .field-input.pin-mode { letter-spacing: 2px; }
-    .field-input::placeholder { color: #64748b; font-size: 11px; letter-spacing: 0; font-weight: normal; }
-    .field-input:disabled { opacity: 0.65; border-color: #22c55e; }
-    .btn-pin {
-      background: #15803d; color: #fff; border: 1px solid #4ade80; padding: 8px 11px;
-      border-radius: 8px; font-weight: bold; font-size: 11px; cursor: pointer; white-space: nowrap;
-    }
-    .btn-pin.unlocked { background: #b45309; border-color: #f59e0b; }
+    /* HUD */
+    .hud-meta { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--cyan); margin-bottom: 4px; }
+    .ch-row { display: flex; justify-content: space-between; align-items: center; margin: 4px 0 8px; }
+    .freq { font-family: monospace; font-size: 24px; font-weight: 900; color: #fff; }
+    .btn-sq { width: 36px; height: 36px; border-radius: 10px; background: var(--box); border: 1px solid var(--border); color: #fff; font-weight: bold; font-size: 15px; }
+    .banner { background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.3); color: #6ee7b7; border-radius: 9px; padding: 6px; font-size: 12px; font-weight: 700; text-align: center; margin-bottom: 7px; }
+    .banner.tx { background: rgba(239,68,68,0.22); border-color: var(--red); color: #fca5a5; }
+    .banner.rx { background: rgba(245,158,11,0.22); border-color: var(--amber); color: #fde68a; }
+    canvas { width: 100%; height: 36px; background: rgba(2,6,23,0.7); border-radius: 8px; display: block; }
+    .roster { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 7px; }
+    .chip { font-size: 10px; font-weight: 700; padding: 3px 7px; border-radius: 6px; background: rgba(56,189,248,0.15); border: 1px solid rgba(56,189,248,0.3); color: #bae6fd; }
+    .chip.peer { background: rgba(16,185,129,0.15); border-color: rgba(16,185,129,0.4); color: #a7f3d0; }
 
-    /* Mode Switcher */
-    .mode-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
-    .tab-btn {
-      background: #0f172a; color: #94a3b8; border: 1px solid #334155; padding: 7px;
-      border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 11px;
-    }
-    .tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    /* Auth */
+    .auth-row { display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 5px; }
+    input { width: 100%; background: #020617; border: 1px solid #334155; color: #fff; padding: 9px; border-radius: 9px; font-size: 12px; font-weight: 700; outline: none; user-select: text; -webkit-user-select: text; }
+    input:disabled { border-color: var(--green); color: #a7f3d0; opacity: 0.9; }
+    .btn-lock { background: var(--green); border: none; color: #fff; padding: 0 12px; border-radius: 9px; font-weight: 800; font-size: 11px; }
+    .btn-lock.edit { background: var(--amber); }
 
-    /* Controls Panel */
-    .panel { background: #0f172a; padding: 10px; border-radius: 12px; margin-bottom: 10px; border: 1px solid #1e293b; }
-    .ch-controls { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .btn-sm {
-      background: #1e293b; color: #fff; border: 1px solid #475569; padding: 9px 12px;
-      border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 13px;
-    }
-    .btn-sm:active { transform: scale(0.95); }
-    .btn-connect { background: #0284c7; border-color: var(--cyan); flex: 1; }
-    .btn-connect.connected { background: #15803d; border-color: #4ade80; }
+    /* Modes */
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; background: #020617; padding: 3px; border-radius: 10px; margin-bottom: 8px; }
+    .tab { background: transparent; border: none; color: var(--muted); padding: 7px; border-radius: 8px; font-size: 11px; font-weight: 700; }
+    .tab.active { background: #0284c7; color: #fff; }
+    .btn-main { width: 100%; padding: 11px; border-radius: 10px; border: none; background: linear-gradient(135deg, #0ea5e9, #2563eb); color: #fff; font-weight: 800; font-size: 13px; }
+    .btn-main.ok { background: linear-gradient(135deg, #10b981, #059669); }
 
-    /* Offline Handshake Box */
-    .offline-box { display: none; flex-direction: column; gap: 7px; font-size: 11px; }
-    .offline-box.show { display: flex; }
-    textarea {
-      width: 100%; height: 46px; background: #1e293b; color: var(--lcd-fg);
-      border: 1px solid #475569; border-radius: 6px; padding: 6px; font-size: 10px; resize: none;
-      user-select: text; -webkit-user-select: text;
-    }
-    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    /* Offline */
+    .off-box { display: none; flex-direction: column; gap: 6px; }
+    .off-box.show { display: flex; }
+    .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .g4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+    .btn-s { background: var(--box); border: 1px solid var(--border); color: #fff; padding: 8px 4px; border-radius: 8px; font-size: 10px; font-weight: 700; text-align: center; }
+    .btn-s.on { background: rgba(56,189,248,0.25); border-color: var(--cyan); }
+    .btn-s.sos { border-color: rgba(239,68,68,0.5); color: #fca5a5; }
 
-    /* Feature Toggles */
-    .toggles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
-    .toggle-btn {
-      background: #0f172a; color: #cbd5e1; border: 1px solid #334155; padding: 7px 4px;
-      border-radius: 8px; font-size: 10px; font-weight: bold; cursor: pointer; text-align: center;
-    }
-    .toggle-btn.on { background: #1e3a8a; border-color: var(--cyan); color: #fff; }
-
-    /* Huge PTT Button */
-    .ptt-wrapper { display: flex; justify-content: center; }
-    .ptt-btn {
-      width: 100%; height: 104px; border-radius: 20px; border: 4px solid #475569;
-      background: linear-gradient(145deg, #273248, #161d2d); color: #fff;
-      font-size: 21px; font-weight: 900; letter-spacing: 2px; cursor: pointer;
-      box-shadow: 0 8px 0 #090d16, 0 12px 20px rgba(0,0,0,0.6); transition: 0.08s;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-    }
-    .ptt-btn span { font-size: 11px; font-weight: normal; color: #94a3b8; }
-    .ptt-btn.active {
-      transform: translateY(6px); box-shadow: 0 2px 0 #090d16;
-      background: linear-gradient(145deg, #dc2626, #991b1b); border-color: #f87171;
-    }
-    .ptt-btn.active span { color: #fecaca; }
-    #audioContainer { display: none; }
+    /* PTT Hero */
+    .ptt { width: 100%; height: 108px; border-radius: 22px; border: 2px solid rgba(56,189,248,0.45); background: linear-gradient(160deg, #1e293b, #0f172a); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; box-shadow: 0 10px 25px rgba(0,0,0,0.6); }
+    .ptt b { font-size: 20px; letter-spacing: 2px; }
+    .ptt span { font-size: 11px; color: var(--cyan); font-weight: 600; }
+    .ptt.active { transform: scale(0.97); background: linear-gradient(160deg, #ef4444, #991b1b); border-color: #fca5a5; }
+    #audioBox { display: none; }
   </style>
 </head>
 <body>
-
-<div class="radio-body">
-  <div class="top-bar">
-    <div class="brand">UV-5R MESH // GRP-6</div>
-    <div class="led-group">
-      <span>TX</span><div id="ledTx" class="led"></div>
-      <span>RX</span><div id="ledRx" class="led"></div>
+<div class="shell">
+  <div class="top">
+    <div class="logo">⚡ NEXUS PTT // GPS</div>
+    <div class="pills">
+      <div class="pill" id="pillTx"><div class="dot"></div>TX</div>
+      <div class="pill" id="pillRx"><div class="dot"></div>RX</div>
+      <div class="pill" id="grpCount">1/6</div>
     </div>
   </div>
 
-  <!-- LCD Screen -->
-  <div class="lcd">
-    <div class="lcd-row">
-      <span id="statusText">SET CALLSIGN & PIN</span>
-      <span id="groupCountText">GRP: 1/6</span>
+  <div class="card">
+    <div class="hud-meta">
+      <span id="statusTxt">SET CALLSIGN & PIN</span>
+      <span id="gpsTxt">GPS: OFF</span>
     </div>
-    <div class="freq-display" id="freqDisplay">CH-01 // 462.562</div>
-    <div class="speaker-banner" id="speakerBanner">IDLE // CHANNEL CLEAR</div>
-    <canvas id="visualizer"></canvas>
+    <div class="ch-row">
+      <button class="btn-sq" onclick="changeCh(-1)">◀</button>
+      <div class="freq" id="freqTxt">CH-01 · 462.562</div>
+      <button class="btn-sq" onclick="changeCh(1)">▶</button>
+    </div>
+    <div class="banner" id="bannerTxt">STANDBY · FREQUENCY CLEAR</div>
+    <canvas id="viz"></canvas>
+    <div class="roster" id="rosterBox"><div class="chip">● YOU (LOCAL)</div></div>
   </div>
 
-  <!-- Callsign & Custom PIN Setup Panel -->
-  <div class="pin-panel">
-    <div class="pin-header">
-      <span>CALLSIGN & PRIVATE PIN</span>
-      <span id="pinSavedLabel">UNLOCKED</span>
-    </div>
-    <div class="pin-controls">
-      <input type="text" id="callsignInput" class="field-input" placeholder="Callsign (e.g. ROVER)" maxlength="12" style="text-transform:uppercase;" />
-      <input type="password" inputmode="numeric" id="customPinInput" class="field-input pin-mode" placeholder="Custom PIN" maxlength="16" />
-      <button class="btn-sm" style="padding:8px;" onclick="togglePinEye()" title="Show/Hide PIN">👁️</button>
-      <button class="btn-pin" id="btnLockPin" onclick="saveAndLockCredentials()">LOCK</button>
-    </div>
-  </div>
-
-  <!-- Connection Mode Tabs -->
-  <div class="mode-tabs">
-    <button class="tab-btn active" id="tabOnline" onclick="switchMode('online')">🌐 GROUP ONLINE</button>
-    <button class="tab-btn" id="tabOffline" onclick="switchMode('offline')">📡 NO-INTERNET LAN</button>
-  </div>
-
-  <!-- Online Channel Panel -->
-  <div class="panel" id="onlinePanel">
-    <div class="ch-controls">
-      <button class="btn-sm" onclick="changeChannel(-1)">◀</button>
-      <button class="btn-sm" onclick="changeChannel(1)">▶</button>
-      <button class="btn-sm btn-connect" id="btnOnlineConnect" onclick="connectOnlineGroup()">JOIN GROUP CHANNEL</button>
+  <div class="card">
+    <div class="auth-row">
+      <input id="callIn" placeholder="Callsign" maxlength="10" style="text-transform:uppercase" />
+      <input id="pinIn" type="password" inputmode="numeric" placeholder="Custom PIN" maxlength="14" />
+      <button class="btn-sq" onclick="toggleEye()">👁️</button>
+      <button class="btn-lock" id="lockBtn" onclick="toggleLock()">LOCK</button>
     </div>
   </div>
 
-  <!-- Offline Local Wi-Fi / Hotspot Panel -->
-  <div class="panel offline-box" id="offlinePanel">
-    <div style="color:#94a3b8;">Same Wi-Fi/Hotspot + <b>Matching Custom PIN</b> required:</div>
-    <div class="row-2">
-      <button class="btn-sm" onclick="createOfflineOffer()">1. HOST (GEN CODE)</button>
-      <button class="btn-sm" onclick="acceptOfflineCode()">2. JOIN / FINALIZE</button>
+  <div class="card">
+    <div class="tabs">
+      <button class="tab active" id="tOn" onclick="setMode('on')">🌐 GROUP ONLINE</button>
+      <button class="tab" id="tOff" onclick="setMode('off')">📡 NO-INTERNET LAN</button>
     </div>
-    <textarea id="sdpBox" placeholder="Step 1: Host clicks GEN CODE & sends text to Guest.&#10;Step 2: Guest pastes here, clicks JOIN, and sends reply code back to Host."></textarea>
-    <button class="btn-sm" onclick="copyCode()">📋 COPY CODE TO CLIPBOARD</button>
+    <div id="onBox">
+      <button class="btn-main" id="connBtn" onclick="joinGroup()">CONNECT TO GROUP CHANNEL</button>
+    </div>
+    <div class="off-box" id="offBox">
+      <div class="g2">
+        <button class="btn-s" onclick="hostLan()">1. CREATE HOST CODE</button>
+        <button class="btn-s" onclick="joinLan()">2. APPLY / CONNECT</button>
+      </div>
+      <div class="g2">
+        <input id="lanCode" placeholder="Compact code appears here..." />
+        <div class="g2">
+          <button class="btn-s" onclick="copyLan()">📋 COPY</button>
+          <button class="btn-s" onclick="pasteLan()">📥 PASTE</button>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <!-- Advanced Radio Toggles -->
-  <div class="toggles">
-    <button class="toggle-btn on" id="btnBeep" onclick="toggleFeature('beep')">🔊 ROGER BEEP</button>
-    <button class="toggle-btn" id="btnVox" onclick="toggleFeature('vox')">🎙️ VOX AUTO</button>
-    <button class="toggle-btn" id="btnAlert" onclick="toggleFeature('alert')">🚨 TONE CALL</button>
+  <div class="card" style="display:flex;flex-direction:column;gap:5px;">
+    <div class="g4">
+      <button class="btn-s" id="bGps" onclick="toggleGps()">📍 GPS</button>
+      <button class="btn-s on" id="bBeep" onclick="toggleFeat('beep')">🔊 BEEP</button>
+      <button class="btn-s" id="bVox" onclick="toggleFeat('vox')">🎙️ VOX</button>
+      <button class="btn-s sos" onclick="sendPing('🚨 SOS ALERT')">🚨 SOS</button>
+    </div>
+    <div class="g2">
+      <button class="btn-s" onclick="sendPing('✅ 10-4 ROGER')">✅ 10-4 ROGER</button>
+      <button class="btn-s" onclick="sendPing('📍 LOCATION PING')">📍 SHARE GPS</button>
+    </div>
   </div>
 
-  <!-- Push-To-Talk Button -->
-  <div class="ptt-wrapper">
-    <button class="ptt-btn" id="pttBtn">
-      HOLD TO TALK
-      <span>PUSH-TO-TALK (PTT)</span>
-    </button>
-  </div>
+  <button class="ptt" id="pttBtn">
+    <b>HOLD TO TALK</b>
+    <span>PUSH-TO-TALK · ENCRYPTED</span>
+  </button>
 </div>
-
-<!-- Dynamic Audio Elements for Multi-User Group -->
-<div id="audioContainer"></div>
-
-<script>
-  // --- STATE & CONFIG ---
-  const MAX_GROUP_SLOTS = 6;
-  let mode = 'online';
-  let channel = 1;
-  let myCallsign = '';
-  let activeCustomPin = '';
-  let isLocked = false;
-  let localStream = null;
-  let peer = null;
-  let mySlotId = '';
-  let expectedAuthToken = '';
-
-  // Mesh connections maps: peerId -> MediaConnection / DataConnection
-  const mediaCalls = new Map();
-  const dataConns = new Map();
-
-  // Offline LAN state
-  let rtcPeer = null;
-  let offlineDataChan = null;
-
-  let isTransmitting = false;
-  let wakeLock = null;
-  const features = { beep: true, vox: false };
-  const freqs = ["462.562", "462.587", "462.612", "462.637", "462.662", "462.687", "462.712", "467.562", "467.587", "467.612"];
-
-  // --- LOAD SAVED CALLSIGN & CUSTOM PIN ---
-  window.addEventListener('DOMContentLoaded', () => {
-    const savedCall = localStorage.getItem('user_walkie_callsign') || '';
-    const savedPin = localStorage.getItem('user_custom_walkie_pin') || '';
-    if (savedCall) document.getElementById('callsignInput').value = savedCall;
-    if (savedPin) document.getElementById('customPinInput').value = savedPin;
-    if (savedCall && savedPin) lockCredentials(savedCall, savedPin);
-  });
-
-  function saveAndLockCredentials() {
-    const callInput = document.getElementById('callsignInput');
-    const pinInput = document.getElementById('customPinInput');
-
-    if (isLocked) {
-      isLocked = false;
-      callInput.disabled = false;
-      pinInput.disabled = false;
-      callInput.focus();
-      const btn = document.getElementById('btnLockPin');
-      btn.innerText = 'LOCK';
-      btn.classList.remove('unlocked');
-      document.getElementById('pinSavedLabel').innerText = 'EDITING';
-      setStatus('EDIT CALLSIGN OR PIN');
-      disconnectAll();
-      return;
-    }
-
-    const callVal = callInput.value.trim().toUpperCase();
-    const pinVal = pinInput.value.trim();
-
-    if (callVal.length < 2) {
-      alert('Enter your Callsign / Name (at least 2 letters).');
-      callInput.focus();
-      return;
-    }
-    if (pinVal.length < 4) {
-      alert('Enter your custom PIN (at least 4 digits/characters).');
-      pinInput.focus();
-      return;
-    }
-
-    localStorage.setItem('user_walkie_callsign', callVal);
-    localStorage.setItem('user_custom_walkie_pin', pinVal);
-    lockCredentials(callVal, pinVal);
-    playTone(1100, 0.08);
-  }
-
-  function lockCredentials(callVal, pinVal) {
-    myCallsign = callVal;
-    activeCustomPin = pinVal;
-    isLocked = true;
-    document.getElementById('callsignInput').value = callVal;
-    document.getElementById('callsignInput').disabled = true;
-    document.getElementById('customPinInput').disabled = true;
-    const btn = document.getElementById('btnLockPin');
-    btn.innerText = 'EDIT';
-    btn.classList.add('unlocked');
-    document.getElementById('pinSavedLabel').innerText = `🔒 ${callVal}`;
-    setStatus('LOCKED - READY TO JOIN');
-  }
-
-  function togglePinEye() {
-    const input = document.getElementById('customPinInput');
-    input.type = input.type === 'password' ? 'text' : 'password';
-  }
-
-  function requireCredentials() {
-    if (!isLocked || !activeCustomPin || !myCallsign) {
-      alert('Enter your Callsign and Custom PIN, then tap LOCK first!');
-      return false;
-    }
-    return true;
-  }
-
-  // --- SHA-256 HASHING FOR GROUP SLOTS & AUTH ---
-  async function getBaseHash(chNum, pin) {
-    const rawString = `MESH_GROUP_V3::CH_${chNum}::PIN_${pin}`;
-    const msgBuffer = new TextEncoder().encode(rawString);
-    const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
-    return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 28);
-  }
-
-  async function generateAuthToken(pin) {
-    const msgBuffer = new TextEncoder().encode(`PIN_SIGNATURE::${pin}`);
-    const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
-    return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 20);
-  }
-
-  // --- AUDIO SYNTHESIZER ---
-  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-
-  function playTone(freq, duration, type = 'sine', delay = 0) {
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
-    gain.gain.setValueAtTime(0.15, audioCtx.currentTime + delay);
-    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start(audioCtx.currentTime + delay);
-    osc.stop(audioCtx.currentTime + delay + duration);
-  }
-
-  function playStaticBurst(duration = 0.12) {
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    const bufferSize = audioCtx.sampleRate * duration;
-    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
-    const noise = audioCtx.createBufferSource();
-    noise.buffer = buffer;
-    const gain = audioCtx.createGain();
-    gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-    noise.connect(gain);
-    gain.connect(audioCtx.destination);
-    noise.start();
-  }
-
-  function playRogerBeep() {
-    if (!features.beep) return;
-    playTone(1050, 0.09, 'sine', 0);
-    playTone(1400, 0.14, 'sine', 0.1);
-  }
-
-  // --- MICROPHONE & VISUALIZER ---
-  async function initMic() {
-    if (localStream) return localStream;
-    localStream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
-    });
-    localStream.getAudioTracks()[0].enabled = false;
-    setupVisualizer(localStream);
-    requestWakeLock();
-    return localStream;
-  }
-
-  function setupVisualizer(stream) {
-    const src = audioCtx.createMediaStreamSource(stream);
-    const analyser = audioCtx.createAnalyser();
-    analyser.fftSize = 64;
-    src.connect(analyser);
-    const dataArray = new Uint8Array(analyser.frequencyBinCount);
-    const canvas = document.getElementById('visualizer');
-    const ctx = canvas.getContext('2d');
-
-    function draw() {
-      requestAnimationFrame(draw);
-      analyser.getByteFrequencyData(dataArray);
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const barWidth = (canvas.width / dataArray.length) * 1.5;
-      let x = 0;
-      let sum = 0;
-
-      for (let i = 0; i < dataArray.length; i++) {
-        const barHeight = (dataArray[i] / 255) * canvas.height;
-        sum += dataArray[i];
-        ctx.fillStyle = isTransmitting ? '#ef4444' : '#39ff14';
-        ctx.fillRect(x, canvas.height - barHeight, barWidth - 2, barHeight);
-        x += barWidth;
-      }
-
-      if (features.vox && localStream) {
-        const avg = sum / dataArray.length;
-        if (avg > 35 && !isTransmitting) startTransmit();
-        else if (avg <= 20 && isTransmitting) {
-          clearTimeout(window.voxTimer);
-          window.voxTimer = setTimeout(stopTransmit, 800);
-        }
-      }
-    }
-    draw();
-  }
-
-  // --- UI HELPERS ---
-  function switchMode(newMode) {
-    mode = newMode;
-    document.getElementById('tabOnline').classList.toggle('active', mode === 'online');
-    document.getElementById('tabOffline').classList.toggle('active', mode === 'offline');
-    document.getElementById('onlinePanel').style.display = mode === 'online' ? 'block' : 'none';
-    document.getElementById('offlinePanel').classList.toggle('show', mode === 'offline');
-    setStatus(mode === 'online' ? 'ONLINE MESH READY' : 'OFFLINE LAN MODE');
-  }
-
-  function changeChannel(dir) {
-    channel = ((channel - 1 + dir + 10) % 10) + 1;
-    const chStr = String(channel).padStart(2, '0');
-    document.getElementById('freqDisplay').innerText = `CH-${chStr} // ${freqs[channel - 1]}`;
-    playTone(800, 0.05);
-    if (peer) connectOnlineGroup();
-  }
-
-  function toggleFeature(feat) {
-    if (feat === 'alert') {
-      playTone(1200, 0.2, 'square', 0);
-      playTone(900, 0.2, 'square', 0.22);
-      playTone(1200, 0.2, 'square', 0.44);
-      broadcastSignal({ type: 'ALERT', callsign: myCallsign });
-      setStatus('CALL TONE BROADCAST');
-      return;
-    }
-    features[feat] = !features[feat];
-    document.getElementById(feat === 'beep' ? 'btnBeep' : 'btnVox').classList.toggle('on', features[feat]);
-    if (feat === 'vox' && features.vox) initMic();
-  }
-
-  function setStatus(msg) {
-    document.getElementById('statusText').innerText = msg;
-  }
-
-  function updateSpeakerBanner(text, isRx = false) {
-    const banner = document.getElementById('speakerBanner');
-    banner.innerText = text;
-    banner.classList.toggle('active-rx', isRx);
-    document.getElementById('ledRx').classList.toggle('rx', isRx);
-  }
-
-  function updateGroupCounter() {
-    const totalMembers = 1 + mediaCalls.size;
-    document.getElementById('groupCountText').innerText = `GRP: ${totalMembers}/${MAX_GROUP_SLOTS}`;
-  }
-
-  function disconnectAll() {
-    if (peer) { peer.destroy(); peer = null; }
-    mediaCalls.clear();
-    dataConns.clear();
-    document.getElementById('audioContainer').innerHTML = '';
-    const btn = document.getElementById('btnOnlineConnect');
-    btn.classList.remove('connected');
-    btn.innerText = 'JOIN GROUP CHANNEL';
-    updateGroupCounter();
-  }
-
-  // --- MULTI-USER GROUP MESH (SLOTS 1 TO 6) ---
-  async function connectOnlineGroup() {
-    if (!requireCredentials()) return;
-    await initMic();
-    disconnectAll();
-
-    const baseHash = await getBaseHash(channel, activeCustomPin);
-    expectedAuthToken = await generateAuthToken(activeCustomPin);
-    setStatus(`SCANNING CH-${String(channel).padStart(2, '0')} SLOTS...`);
-
-    // Claim the first available slot (1..6) for this Channel + Custom PIN
-    claimSlot(baseHash, 1);
-  }
-
-  function claimSlot(baseHash, slotNum) {
-    if (slotNum > MAX_GROUP_SLOTS) {
-      setStatus('GROUP FULL (MAX 6 USERS)');
-      return;
-    }
-
-    const candidateId = `wt-m-${baseHash}-s${slotNum}`;
-    const testPeer = new Peer(candidateId);
-
-    testPeer.on('open', (id) => {
-      peer = testPeer;
-      mySlotId = id;
-      const btn = document.getElementById('btnOnlineConnect');
-      btn.classList.add('connected');
-      btn.innerText = `LINKED (SLOT ${slotNum})`;
-      setStatus(`CH-${String(channel).padStart(2, '0')} MESH ACTIVE`);
-      setupPeerListeners();
-
-      // Connect to all other occupied slots (1..6)
-      for (let s = 1; s <= MAX_GROUP_SLOTS; s++) {
-        if (s === slotNum) continue;
-        const targetId = `wt-m-${baseHash}-s${s}`;
-        connectToMeshPeer(targetId);
-      }
-    });
-
-    testPeer.on('error', (err) => {
-      if (err.type === 'unavailable-id') {
-        testPeer.destroy();
-        claimSlot(baseHash, slotNum + 1);
-      } else {
-        setStatus('NET ERR: ' + err.type);
-      }
-    });
-  }
-
-  function setupPeerListeners() {
-    // 1. Incoming Audio Call
-    peer.on('call', (call) => {
-      const token = call.metadata && call.metadata.auth ? call.metadata.auth : '';
-      if (token !== expectedAuthToken) {
-        call.close();
-        setStatus('BLOCKED WRONG PIN!');
-        return;
-      }
-      call.answer(localStream);
-      registerMediaCall(call);
-    });
-
-    // 2. Incoming Data Channel (for Callsign & PTT status)
-    peer.on('connection', (conn) => {
-      const token = conn.metadata && conn.metadata.auth ? conn.metadata.auth : '';
-      if (token !== expectedAuthToken) {
-        conn.close();
-        return;
-      }
-      registerDataConn(conn);
-    });
-  }
-
-  function connectToMeshPeer(targetId) {
-    if (mediaCalls.has(targetId)) return;
-
-    // Open Audio Call
-    const call = peer.call(targetId, localStream, {
-      metadata: { auth: expectedAuthToken, callsign: myCallsign }
-    });
-    if (call) registerMediaCall(call);
-
-    // Open Data Channel for Callsign Broadcasts
-    const conn = peer.connect(targetId, {
-      metadata: { auth: expectedAuthToken, callsign: myCallsign }
-    });
-    if (conn) registerDataConn(conn);
-  }
-
-  function registerMediaCall(call) {
-    const remoteId = call.peer;
-    call.on('stream', (remoteStream) => {
-      mediaCalls.set(remoteId, call);
-      let audioEl = document.getElementById(`audio-${remoteId}`);
-      if (!audioEl) {
-        audioEl = document.createElement('audio');
-        audioEl.id = `audio-${remoteId}`;
-        audioEl.autoplay = true;
-        audioEl.playsInline = true;
-        document.getElementById('audioContainer').appendChild(audioEl);
-      }
-      audioEl.srcObject = remoteStream;
-      updateGroupCounter();
-    });
-
-    call.on('close', () => cleanupRemotePeer(remoteId));
-    call.on('error', () => cleanupRemotePeer(remoteId));
-  }
-
-  function registerDataConn(conn) {
-    const remoteId = conn.peer;
-    conn.on('open', () => {
-      dataConns.set(remoteId, conn);
-      conn.send({ type: 'HELLO', callsign: myCallsign });
-      updateGroupCounter();
-    });
-
-    conn.on('data', (msg) => handleIncomingSignal(msg));
-    conn.on('close', () => cleanupRemotePeer(remoteId));
-  }
-
-  function cleanupRemotePeer(remoteId) {
-    mediaCalls.delete(remoteId);
-    dataConns.delete(remoteId);
-    const el = document.getElementById(`audio-${remoteId}`);
-    if (el) el.remove();
-    updateGroupCounter();
-  }
-
-  function broadcastSignal(payload) {
-    dataConns.forEach((conn) => {
-      if (conn.open) conn.send(payload);
-    });
-    if (offlineDataChan && offlineDataChan.readyState === 'open') {
-      offlineDataChan.send(JSON.stringify(payload));
-    }
-  }
-
-  function handleIncomingSignal(msg) {
-    if (!msg || !msg.type) return;
-    if (msg.type === 'PTT_START') {
-      updateSpeakerBanner(`🔊 RX: ${msg.callsign} TALKING`, true);
-    } else if (msg.type === 'PTT_STOP') {
-      updateSpeakerBanner('IDLE // CHANNEL CLEAR', false);
-    } else if (msg.type === 'ALERT') {
-      updateSpeakerBanner(`🚨 ALERT FROM ${msg.callsign}`, true);
-      playTone(1200, 0.2, 'square', 0);
-      playTone(900, 0.2, 'square', 0.22);
-      setTimeout(() => updateSpeakerBanner('IDLE // CHANNEL CLEAR', false), 2500);
-    } else if (msg.type === 'HELLO') {
-      setStatus(`${msg.callsign} JOINED GROUP`);
-    }
-  }
-
-  // --- OFFLINE NO-INTERNET MODE (With PIN & Callsign Data Channel) ---
-  async function createOfflineOffer() {
-    if (!requireCredentials()) return;
-    await initMic();
-    const pinSig = await generateAuthToken(activeCustomPin);
-
-    rtcPeer = new RTCPeerConnection({ iceServers: [] });
-    localStream.getTracks().forEach(t => rtcPeer.addTrack(t, localStream));
-
-    offlineDataChan = rtcPeer.createDataChannel('walkie-meta');
-    offlineDataChan.onmessage = (e) => handleIncomingSignal(JSON.parse(e.data));
-
-    rtcPeer.ontrack = (e) => {
-      let audioEl = document.getElementById('offline-audio');
-      if (!audioEl) {
-        audioEl = document.createElement('audio');
-        audioEl.id = 'offline-audio';
-        audioEl.autoplay = true;
-        audioEl.playsInline = true;
-        document.getElementById('audioContainer').appendChild(audioEl);
-      }
-      audioEl.srcObject = e.streams[0];
-      document.getElementById('groupCountText').innerText = 'GRP: 2/2 LAN';
-      setStatus('OFFLINE LAN LINKED!');
-    };
-
-    const offer = await rtcPeer.createOffer();
-    await rtcPeer.setLocalDescription(offer);
-    rtcPeer.onicecandidate = (e) => {
-      if (!e.candidate) {
-        const payload = { sdp: rtcPeer.localDescription, pinSig, hostCall: myCallsign };
-        document.getElementById('sdpBox').value = JSON.stringify(payload);
-        setStatus('HOST CODE READY - COPY & SEND');
-      }
-    };
-  }
-
-  async function acceptOfflineCode() {
-    if (!requireCredentials()) return;
-    await initMic();
-    const raw = document.getElementById('sdpBox').value.trim();
-    if (!raw) return alert('Paste the connection code first!');
-
-    let payload;
-    try { payload = JSON.parse(raw); } catch (e) { return alert('Invalid code format.'); }
-
-    const myPinSig = await generateAuthToken(activeCustomPin);
-    if (payload.pinSig !== myPinSig) {
-      setStatus('ERR: CUSTOM PIN MISMATCH!');
-      playTone(250, 0.35, 'sawtooth');
-      return alert('Access Denied: Custom PIN does not match!');
-    }
-
-    const desc = payload.sdp;
-    if (desc.type === 'offer') {
-      rtcPeer = new RTCPeerConnection({ iceServers: [] });
-      localStream.getTracks().forEach(t => rtcPeer.addTrack(t, localStream));
-
-      rtcPeer.ondatachannel = (e) => {
-        offlineDataChan = e.channel;
-        offlineDataChan.onmessage = (ev) => handleIncomingSignal(JSON.parse(ev.data));
-      };
-
-      rtcPeer.ontrack = (e) => {
-        let audioEl = document.getElementById('offline-audio');
-        if (!audioEl) {
-          audioEl = document.createElement('audio');
-          audioEl.id = 'offline-audio';
-          audioEl.autoplay = true;
-          audioEl.playsInline = true;
-          document.getElementById('audioContainer').appendChild(audioEl);
-        }
-        audioEl.srcObject = e.streams[0];
-        document.getElementById('groupCountText').innerText = 'GRP: 2/2 LAN';
-        setStatus(`LINKED WITH ${payload.hostCall || 'PEER'}`);
-      };
-
-      await rtcPeer.setRemoteDescription(desc);
-      const answer = await rtcPeer.createAnswer();
-      await rtcPeer.setLocalDescription(answer);
-      rtcPeer.onicecandidate = (e) => {
-        if (!e.candidate) {
-          const replyPayload = { sdp: rtcPeer.localDescription, pinSig: myPinSig, guestCall: myCallsign };
-          document.getElementById('sdpBox').value = JSON.stringify(replyPayload);
-          setStatus('REPLY CODE READY - SEND TO HOST');
-        }
-      };
-    } else if (desc.type === 'answer' && rtcPeer) {
-      await rtcPeer.setRemoteDescription(desc);
-      setStatus(`LINKED WITH ${payload.guestCall || 'PEER'}`);
-    }
-  }
-
-  function copyCode() {
-    const box = document.getElementById('sdpBox');
-    box.select();
-    navigator.clipboard.writeText(box.value);
-    setStatus('CODE COPIED!');
-  }
-
-  // --- PUSH-TO-TALK (PTT) LOGIC ---
-  const pttBtn = document.getElementById('pttBtn');
-
-  async function startTransmit(e) {
-    if (e) e.preventDefault();
-    if (!requireCredentials()) return;
-    if (!localStream) await initMic();
-    isTransmitting = true;
-    localStream.getAudioTracks()[0].enabled = true;
-    pttBtn.classList.add('active');
-    document.getElementById('ledTx').classList.add('tx');
-    updateSpeakerBanner(`🎙️ TX: ${myCallsign} TRANSMITTING`, false);
-    broadcastSignal({ type: 'PTT_START', callsign: myCallsign });
-    playStaticBurst(0.1);
-    if (navigator.vibrate) navigator.vibrate(40);
-  }
-
-  function stopTransmit(e) {
-    if (e) e.preventDefault();
-    if (!isTransmitting) return;
-    isTransmitting = false;
-    if (localStream) localStream.getAudioTracks()[0].enabled = false;
-    pttBtn.classList.remove('active');
-    document.getElementById('ledTx').classList.remove('tx');
-    updateSpeakerBanner('IDLE // CHANNEL CLEAR', false);
-    broadcastSignal({ type: 'PTT_STOP', callsign: myCallsign });
-    playRogerBeep();
-    if (navigator.vibrate) navigator.vibrate([25, 30, 25]);
-  }
-
-  pttBtn.addEventListener('mousedown', startTransmit);
-  pttBtn.addEventListener('mouseup', stopTransmit);
-  pttBtn.addEventListener('mouseleave', stopTransmit);
-  pttBtn.addEventListener('touchstart', startTransmit, { passive: false });
-  pttBtn.addEventListener('touchend', stopTransmit, { passive: false });
-
-  // --- SCREEN WAKE LOCK ---
-  async function requestWakeLock() {
-    try {
-      if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen');
-    } catch (err) {}
-  }
-
-  // --- REGISTER SERVICE WORKER ---
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js');
-  }
-</script>
+<div id="audioBox"></div>
+<script src="app.js"></script>
 </body>
 </html>
