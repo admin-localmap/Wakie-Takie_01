@@ -1,5 +1,5 @@
-const CACHE_NAME = 'walkie-talkie-v1';
-const ASSETS = ['./', './index.html', './manifest.json'];
+const CACHE_NAME = 'nexus-ptt-v2';
+const ASSETS = ['./', './index.html', './core.js', './net.js', './manifest.json'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)));
